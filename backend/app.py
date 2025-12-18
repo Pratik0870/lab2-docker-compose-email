@@ -15,6 +15,7 @@ TODOs for students:
 - Call notify.send_email(subject, body) when a critical error occurs
 - Keep credentials out of code and use environment variables
 """
+from notify import send_email
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
@@ -37,21 +38,20 @@ class ComputeResponse(BaseModel):
 
 @app.post("/compute", response_model=ComputeResponse)
 def compute(req: ComputeRequest):
-    """
-    Accepts a JSON payload and returns computation result.
-    Students must:
-      - Validate inputs (done via Pydantic here as starter)
-      - Handle errors and return appropriate HTTP status codes
-      - Trigger email alerts for defined critical errors
-    """
     try:
         logging.info(f"Received compute request: a={req.a}, b={req.b}")
 
-        # TODO: change or extend computation if desired
         if req.b == 0:
             logging.error("Division by zero attempted in backend")
-            # TODO: call send_email(subject, body) to trigger the monitoring check
-            # Example (commented): send_email("Lab2 Backend Error", "Division by zero in compute()")
+
+            try:
+                send_email(
+                    "Lab 2 Backend Error",
+                    "Division by zero occurred in compute endpoint"
+                )
+            except Exception as e:
+                logging.exception("Email sending failed")
+
             raise HTTPException(status_code=400, detail="b must not be zero")
 
         result = req.a / req.b
@@ -59,16 +59,18 @@ def compute(req: ComputeRequest):
         return ComputeResponse(result=result)
 
     except HTTPException:
-        # Re-raise HTTP exceptions so FastAPI handles them
         raise
-    except Exception as exc:
+    except Exception:
         logging.exception("Unhandled exception in /compute")
-        # TODO: optionally notify on unexpected exceptions:
-        # send_email("Lab2 Backend Crash", str(exc))
         raise HTTPException(status_code=500, detail="Internal server error")
+
 
 
 @app.get("/health")
 def health():
     """Simple health endpoint"""
     return {"status": "ok"}
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=5000)

@@ -1,0 +1,18 @@
+services:
+  backend:
+    image: dd0870/lab2-backend:latest
+    container_name: backend_service
+    ports:
+      - "5001:5000"
+    environment:
+      SMTP_USER: pratikrider605@gmail.com
+      SMTP_PASS: ynamlmydzxpahvnto
+      ALERT_EMAIL: pratikrider605@gmail.com
+
+  frontend:
+    build: ./frontend
+    container_name: frontend_service
+    ports:
+      - "9090:8080"
+    depends_on:
+      - backend
